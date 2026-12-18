@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>X32 Signal Flow Viewer</title>
+<meta name="claude:search" content="Open an X32 or M32 .scn scene file and see the desk's routing drawn as an interactive signal-flow diagram, from inputs through channels, buses and matrices to physical outputs. Has a full-flow view with click-to-highlight and a pick-an-output view. Mixer routing visualiser for live sound teams.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fafaf7;--fg:#1d2330;--mut:#6b7280;--card:#fff;--bd:#d5d8de;--acc:#1f6feb;--ln:#9aa3b2;--hi:#e5484d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171c;--fg:#e6e8ec;--mut:#98a0ae;--card:#1d222a;--bd:#323a46;--acc:#5b9bff;--ln:#5a6475;--hi:#ff6b70}}
+:root[data-theme=dark]{--bg:#14171c;--fg:#e6e8ec;--mut:#98a0ae;--card:#1d222a;--bd:#323a46;--acc:#5b9bff;--ln:#5a6475;--hi:#ff6b70}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd)}
+h1{font-size:16px;margin:0 8px 0 0}
+button,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#sc{color:var(--mut)}
+#drop{margin:30px auto;max-width:520px;text-align:center;border:2px dashed var(--bd);border-radius:12px;padding:40px 20px;color:var(--mut)}
+#flowwrap{overflow:auto;position:relative;padding:14px}
+#flow{position:relative;display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:clamp(28px,5vw,90px);width:100%}
+#svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.col h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
+.n{width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:3px 8px;margin-bottom:5px;cursor:pointer;position:relative}
+.n b{font-weight:600}.n small{display:block;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n.dim{opacity:.25}.n.sel{border-color:var(--hi);box-shadow:0 0 0 1px var(--hi)}
+path{fill:none;stroke:var(--ln);stroke-width:1;opacity:.35;pointer-events:stroke}path.off{stroke-dasharray:4 3}path.ctl{stroke:#a855f7;stroke-dasharray:1 3;opacity:.6}path.ctl.hl{stroke:#a855f7;opacity:1}.ch{display:inline-block;font-size:10px;border-radius:3px;padding:0 4px;margin:2px 3px 0 0;background:var(--bd);color:var(--mut)}.ch.y{background:var(--acc);color:#fff}path.hl{stroke:var(--hi);opacity:1;stroke-width:1.8}path.dim{opacity:.05}
+#out{display:none;padding:14px;gap:16px;align-items:flex-start}
+#plist{min-width:230px;display:flex;flex-direction:column;gap:5px}
+#plist button{text-align:left}
+#tree{flex:1;min-width:0}
+.t{margin:3px 0 3px 18px;border-left:2px solid var(--bd);padding-left:10px}
+.t .h{padding:3px 0}.db{color:var(--mut);font-variant-numeric:tabular-nums}
+.k{display:inline-block;font-size:11px;border:1px solid var(--bd);border-radius:4px;padding:0 5px;margin-right:6px;color:var(--mut)}
+#lab{display:none;padding:14px}#ed{display:flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--card)}#gut,#lt{margin:0;font:12px/18px ui-monospace,monospace;padding:8px;height:340px;box-sizing:border-box}#gut{overflow:hidden;text-align:right;color:var(--mut);background:var(--bg);border-right:1px solid var(--bd);user-select:none;min-width:36px}#lt{flex:1;border:0;border-radius:0;white-space:pre;overflow:auto;resize:none}
+.note{color:var(--mut);font-size:12px}details{margin:8px 0}summary{cursor:pointer;font-weight:600}.d{display:grid;grid-template-columns:22px minmax(150px,30%) 1fr;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--bd)}.d .k{min-width:14px;text-align:center}.k.p{color:#16a34a;border-color:#16a34a}.k.m{color:var(--hi);border-color:var(--hi)}#svg2,#svg3{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:5}#svg3{z-index:7}.n.act{z-index:6}circle{fill:var(--ln);stroke:var(--card);stroke-width:1.5}circle.hl{fill:var(--hi)}circle.dim{opacity:.15}.n.dca{border-left:3px solid #a855f7}.n.dca.sel{border-color:#a855f7;box-shadow:0 0 0 1px #a855f7}circle.ctl,circle.ctl.hl{fill:#a855f7}.n.fx{border-left:3px solid #0d9488}.n.fx.sel{border-color:#0d9488;box-shadow:0 0 0 1px #0d9488}path.fx{stroke:#0d9488}circle.fxd,circle.fxd.hl{fill:#0d9488}.n.gone{display:none}header{position:sticky;top:0;z-index:30;background:var(--bg)}.brand{display:flex;flex-direction:column;line-height:1.25;margin-right:6px}.brand h1{margin:0}#sc{font-size:12px}nav{display:flex;gap:4px;flex-wrap:wrap}#sw2{position:relative;min-width:180px;flex:0 1 280px}#q{width:100%;box-sizing:border-box}#qr{display:none;position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:40;max-height:60vh;overflow:auto}#qr button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--bd)}#qr small{display:block;color:var(--mut)}.pop{position:relative}.panel{display:none;position:fixed;right:8px;left:auto;top:60px;width:min(320px,calc(100vw - 16px));box-sizing:border-box;max-height:calc(100vh - 80px);overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.25)}.panel label{display:block;margin:8px 0}.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}.modal .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;max-width:720px;padding:18px 22px}#det{display:none;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--bd);padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));max-height:34vh;overflow:auto;box-shadow:0 -4px 14px rgba(0,0,0,.2)}#det .note{margin:2px 0}.lk{display:inline-block;font-size:10px;margin-top:2px;color:#0d9488}.n.lka{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-style:dashed}.n.lkb{border-top:0;border-top-left-radius:0;border-top-right-radius:0}body.hasdet #flowwrap{padding-bottom:230px}#toast{z-index:60}#scn,#sel2{max-width:170px}#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#dc2626;color:#fff;padding:9px 16px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:20;display:none;max-width:90vw}#svg3 text{font:10px system-ui,sans-serif;fill:var(--fg);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+</style></head><body>
+<header>
+<div class="brand"><h1>X32 signal flow</h1><span id="sc"></span></div>
+<nav><button id="vf" class="on">Full flow</button><button id="vo">By output</button><button id="vx">Effects</button><button id="vc">Compare</button><button id="vl">Labels</button></nav>
+<div id="sw2"><input id="q" type="search" placeholder="Search cards (press /)" autocomplete="off"><div id="qr"></div></div>
+<span style="flex:1"></span>
+<input type="file" id="f" accept=".scn" hidden><select id="scn" disabled title="Scene library not available"><option value="">Scene library not available</option></select><button id="open">Open .scn</button>
+<div class="pop"><button id="bs">Settings ▾</button><div class="panel" id="ps">
+<label>Hide links quieter than <b id="thv">-60 dB</b><br><input type="range" id="th" min="-80" max="-10" value="-60" step="5" style="width:100%"></label>
+<label><input type="checkbox" id="pr" checked> Show processing chips (gain, LC, gate, comp, EQ)</label>
+<label><input type="checkbox" id="sl" checked> Show send levels on highlighted wires</label>
+<label><input type="checkbox" id="hu"> Hide unrelated cards when one is selected</label>
+<label><input type="checkbox" id="hc"> Hide unused cards (no connections, or labelled “unused”)</label>
+<p class="note">Settings are remembered in this browser.</p></div></div>
+<button id="bh">Help</button>
+</header>
+<div id="toast"></div>
+<div id="help" class="modal"><div class="box"><p style="float:right;margin:0"><button id="hx">Close</button></p><h2 style="margin-top:0">How to read this page</h2>
+<p><b>Load a scene</b> with “Open .scn” (or drop the file on the page). Nothing is uploaded.</p>
+<h3>Columns, left to right</h3>
+<p>DCA groups · Channels and FX returns (with the physical input and what is plugged in) · Mix buses · Effects · Main · Matrices · Physical outputs.</p>
+<h3>Using it</h3>
+<ul><li><b>Click or tap a card</b> to light up everything feeding it and everything it feeds. A panel at the bottom explains the card. Click blank space to clear.</li>
+<li><b>Search</b> (press <b>/</b>) finds cards by name or by what is plugged in, for example “SM58” or “FOH”.</li>
+<li><b>Scenes</b> (top bar) lists the scenes stored on the server when the page is hosted with a scenes folder. Otherwise it is greyed out; use <b>Open .scn</b> instead.</li>
+<li><b>By output</b> lists everything feeding one output, with levels. <b>Effects</b> lists the effect slots. <b>Compare</b> lists what changed between two scenes. <b>Labels</b> edits the descriptions of what is plugged in.</li>
+<li><b>Settings</b> hides quiet links, unrelated or unused cards, processing chips and send levels.</li></ul>
+<h3>Legend</h3>
+<ul><li><b>Dots</b> mark where a link really starts and ends on a card. A line that disappears behind a card without a dot is just passing behind it.</li>
+<li>Grey lines are audio routing. <b>Dashed</b> means the fader is down or the level is below the threshold. <b style="color:#a855f7">Purple dotted</b> means DCA control. <b style="color:#0d9488">Teal</b> means effects. <b style="color:var(--hi)">Red</b> is the selected path.</li>
+<li>Labels on highlighted wires show the send level, where the send is tapped (input, pre-EQ, post-EQ, pre-fader, post-fader) and, for post-fader links, the fader level.</li>
+<li>Chips: <b>G</b> preamp gain (48V if phantom power is on), <b>LC</b> low cut, <b>Gate</b>, <b>Comp</b>, <b>EQ</b>, <b>Ins</b> insert. Lit means on.</li>
+<li><b>⛓</b> means two cards are a stereo-linked pair, drawn joined together.</li></ul></div></div>
+<div id="det"></div>
+
+<div id="drop">Drop an X32 <b>.scn</b> scene file here, or use “Open .scn file”.<br><span class="note">Everything is read in your browser; the file is not uploaded.</span></div>
+<div id="flowwrap" hidden><div id="flow"><svg id="svg"></svg><svg id="svg2"></svg><svg id="svg3"></svg></div></div>
+<div id="out"><div id="plist"></div><div id="tree"></div></div>
+<div id="lab"><p class="note">Describe what is physically plugged in. Use the word <code>unused</code> as the description for outputs that aren’t used. One JSON object; keys: <code>in:S16:4</code>, <code>in:X32:21</code>, <code>out:xlr:15</code>, <code>out:s16:8</code>, <code>out:aux:1</code>. Edits here are saved in this browser only. To change the labels for everyone, put them in labels.json on the server.</p><div id="ed"><pre id="gut"></pre><textarea id="lt" spellcheck="false" wrap="off"></textarea></div><p><button id="la">Apply</button> <button id="lr">Reset to shared/default labels</button> <span id="ls" class="note"></span> <span id="lm" class="note"></span></p></div>
+<div id="fxv" style="display:none;padding:14px"></div>
+<div id="cmp" style="display:none;padding:14px"><input type="file" id="f2" accept=".scn" hidden><select id="sel2" disabled><option value="">Scene library not available</option></select> <button id="o2">Open second .scn to compare</button> <button id="sw">Swap direction</button><p id="ch" class="note"></p><div id="cr"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+let LAB={"in:S16:1":"Vocal Mic (Shure SM58)","in:S16:2":"Vocal Mic (Shure SM58)","in:S16:3":"Vocal Mic (Shure SM58)","in:S16:4":"DI Box (Guitar)","in:S16:5":"Instrument (often SM57)","in:S16:6":"Instrument (often clip-on mic)","in:S16:7":"DI Box (Nord Piano 4 L)","in:S16:8":"DI Box (Nord Piano 4 R)","in:S16:9":"DI Box (Bass Guitar)","in:S16:10":"Kick Drum Mic (KM1200)","in:S16:11":"Drum Mic (TM1200)","in:S16:12":"Drum Mic (TM1200)","in:S16:13":"Drum Mic (TM1200)","in:S16:14":"Drum Mic (TM1200)","in:S16:15":"Cymbal Mic (CM1200)","in:S16:16":"Cymbal Mic (CM1200)","in:X32:17":"Room Mic (Rode NTG4)","in:X32:18":"unused","in:X32:19":"unused","in:X32:20":"unused","in:X32:21":"Phenyx Pro PTU7000 Ch1","in:X32:22":"Phenyx Pro PTU7000 Ch2","in:X32:23":"Phenyx Pro PTU7000 Ch3","in:X32:24":"Phenyx Pro PTU7000 Ch4","in:X32:25":"Sennheiser EM100","in:X32:26":"Sennheiser EM100","in:X32:27":"Sennheiser EM100","in:X32:28":"Sennheiser EM100","in:X32:29":"Sennheiser EM100","in:X32:30":"Lectern Mic (Audio Technica PRO49Q)","in:X32:31":"DI Box (Organ Flute Amp)","in:X32:32":"DI Box (Organ Main Amp)","in:AUX:1":"unused","in:AUX:2":"unused","in:AUX:3":"Projection PC L","in:AUX:4":"Projection PC R","in:AUX:5":"Stage HDMI Audio Splitter L","in:AUX:6":"Stage HDMI Audio Splitter R","out:s16:1":"Foldback 1 (the box MA5)","out:s16:2":"Foldback 2 (the box MA5)","out:s16:3":"Foldback 3 (the box MA5)","out:s16:4":"Foldback 4 (the box MA5)","out:s16:5":"unused","out:s16:6":"unused","out:s16:7":"unused","out:s16:8":"Subwoofer (the box pro Achat 112 Sub A)","out:xlr:1":"unused","out:xlr:2":"unused","out:xlr:3":"unused","out:xlr:4":"unused","out:xlr:5":"unused","out:xlr:6":"unused","out:xlr:7":"unused","out:xlr:8":"unused","out:xlr:9":"Hearing Loop Driver (ET300) - TO CONFIRM","out:xlr:10":"unused","out:xlr:11":"unused","out:xlr:12":"unused","out:xlr:13":"DCX2496 → t.amp E4-130 Ch1 → Fill speakers (JBL Control 23-1)","out:xlr:14":"DCX2496 → t.amp E4-130 Ch2 → Fill speakers (JBL Control 23-1)","out:xlr:15":"DCX2496 → QSC GX3 → FOH left (JBL Control 29AV pair)","out:xlr:16":"DCX2496 → QSC GX3 → FOH right (JBL Control 29AV pair)"};
+const normLab=o=>{const r={};for(const k in o){const l=k.trim().toLowerCase();r[l.replace(/^in:(s16|x32|aux|aesb|usb):/,(m,a)=>'in:'+a.toUpperCase()+':')]=o[k]}return r};
+const LAB0=Object.assign({},LAB);
+try{const s=localStorage.getItem('x32labels3');if(s)LAB=JSON.parse(s)}catch(e){}
+LAB=normLab(LAB);
+let TH=-60,D=null,N={},E=[];
+const tk=s=>(s||'').trim().split(/\s+/),lv=s=>s==='-oo'?-Infinity:parseFloat(s),db=v=>v===null||v===undefined?'':(v===-Infinity?'−∞':(v>0?'+':'')+v.toFixed(1)+' dB');
+const p2=n=>String(n).padStart(2,'0');
+const TAPN={'IN':'input','<-EQ':'pre-EQ','EQ->':'post-EQ','PRE':'pre-fader','POST':'post-fader','GRP':'sub-group'};
+const FXN={HALL:'Hall Reverb',AMB:'Ambience',RPL:'Rich Plate Reverb',ROOM:'Room Reverb',CHAM:'Chamber Reverb',PLAT:'Plate Reverb',V73:'Vintage Reverb',VRM:'Vintage Room',GATE:'Gated Reverb',RVRS:'Reverse Reverb',DLY:'Stereo Delay','3TAP':'3-Tap Delay',CRS:'Stereo Chorus',FLNG:'Stereo Flanger',PHAS:'Stereo Phaser',DIMC:'Dimension-C',FILT:'Mood Filter',ROTA:'Rotary Speaker',PAN:'Tremolo/Panner',SUB:'Sub Octaver',GEQ2:'Dual Graphic EQ',GEQ:'Stereo Graphic EQ',TEQ2:'Dual TruEQ',TEQ:'Stereo TruEQ',DES2:'Dual De-esser',DES:'Stereo De-esser',P1A:'Stereo Xtec EQ1',P1A2:'Dual Xtec EQ1',PQ5:'Stereo Xtec EQ5',PQ5S:'Dual Xtec EQ5',WAVD:'Wave Designer',LIM:'Precision Limiter',FAC:'Fair Compressor',FAC2:'Dual Fair Compressor',LEC:'Leisure Compressor',LEC2:'Dual Leisure Compressor',ULC:'Ultimo Compressor',ULC2:'Dual Ultimo Compressor',ENH2:'Dual Enhancer',ENH:'Stereo Enhancer',EXC2:'Dual Exciter',EXC:'Stereo Exciter',IMG:'Stereo Imager',EDI:'Edison EX1',SON:'Sound Maximizer',AMP2:'Dual Guitar Amp',AMP:'Stereo Guitar Amp',DRV2:'Dual Tube Stage',DRV:'Stereo Tube Stage',PIT2:'Dual Pitch Shifter',PIT:'Stereo Pitch Shifter'};let FXI=[];
+const insd=s=>{const m=(s||'').match(/^FX(\d)([LR])/);return m?'FX '+m[1]+' '+(FXN[tk(D.d['/fx/'+m[1]])[0]]||'?')+' ('+m[2]+')':(s||'outboard')};
+function parse(txt){
+ const L=txt.split(/\r?\n/);const hm=L[0].match(/^#[\d.]+#\s+"([^"]*)"/);const d={};
+ for(const l of L.slice(1)){const i=l.indexOf(' ');if(i>0)d[l.slice(0,i)]=l.slice(i+1)}
+ return{name:hm?hm[1]:'(unnamed)',d}}
+const cfg=s=>{const m=(s||'').match(/^"([^"]*)"\s+(\S+)\s+(\S+)\s*(\S*)/);return m?{name:m[1],src:+m[4]||0}:{name:'',src:0}};
+function physIn(k,ro){const b=ro.IN[Math.floor((k-1)/8)]||'',m=b.match(/^([A-Z]+)(\d+)-\d+$/);if(!m)return{t:'Input '+k,key:''};const n=+m[2]+(k-1)%8;
+ if(m[1]==='A')return{t:'S16 input '+n,key:'in:S16:'+n};if(m[1]==='AN')return{t:'X32 rear input '+n,key:'in:X32:'+n};
+ if(m[1]==='B')return{t:'AES50 B input '+n,key:'in:AESB:'+n};return{t:'USB card '+n,key:'in:USB:'+n}}
+function build(){
+ const d=D.d;N={};E=[];
+ const ro={IN:tk(d['/config/routing/IN']),A:tk(d['/config/routing/AES50A']),O:tk(d['/config/routing/OUT'])};
+ const node=(id,col,title,sub,tip)=>N[id]={id,col,title,sub:sub||'',tip:tip||'',e:0};
+ const edge=(a,b,l,t,fd)=>E.push({a,b,l,t,fd}),tapOf=(base,b)=>TAPN[tk(d[base+'/'+p2(b%2?b:b-1)])[3]],fdOf=id=>{const m=id.match(/^([cbx])(\d+)$/),k=id==='LR'?'/main/st/mix':id==='M'?'/main/m/mix':!m?null:m[1]==='b'?'/bus/'+p2(m[2])+'/mix':m[1]==='x'?'/mtx/'+p2(m[2])+'/mix':(+m[2]>32?'/auxin/'+p2(m[2]-32):'/ch/'+p2(m[2]))+'/mix';return k&&d[k]?lv(tk(d[k])[1]):undefined};
+ const on=l=>l[0]==='ON';
+ const hd=ph=>{if(!ph||!ph.key)return null;const m=ph.key.match(/^in:(S16|X32):(\d+)$/);if(!m)return null;const t=tk(d['/headamp/'+String((m[1]==='S16'?32:0)+ +m[2]-1).padStart(3,'0')]);return t[0]?{g:lv(t[0]),ph:t[1]==='ON'}:null};
+ const pcs=(k,ph,pre)=>{const o=[],P=(t,on,tip)=>o.push({t,on,tip});
+  if(pre){const h=hd(ph);if(h)P('G '+(h.g>0?'+':'')+h.g.toFixed(0)+(h.ph?' 48V':''),1,'Preamp gain '+(h.g>0?'+':'')+h.g.toFixed(1)+' dB'+(h.ph?', phantom power on':''));P('LC',tk(d[k+'/preamp'])[2]==='ON','Low-cut filter');P('Gate',tk(d[k+'/gate'])[0]==='ON','Gate / expander')}
+  const y=tk(d[k+'/dyn']);if(d[k+'/dyn'])P('Comp',y[0]==='ON','Compressor'+(y[0]==='ON'?': threshold '+y[4]+' dB, ratio '+y[5]:''));
+  P('EQ',tk(d[k+'/eq'])[0]==='ON','Equaliser');if(tk(d[k+'/insert'])[0]==='ON')P('Ins',1,'Insert: '+insd(tk(d[k+'/insert'])[2]));return o};
+ for(let i=1;i<=40;i++){const isA=i>32,j=isA?i-32:i,k=isA?'/auxin/'+p2(j):'/ch/'+p2(j);
+  const c=cfg(d[k+'/config']),m=tk(d[k+'/mix']);if(!d[k+'/config'])continue;
+  let ph='';if(c.src>=1&&c.src<=32)ph=physIn(c.src,ro);else if(c.src>=33&&c.src<=38)ph={t:'X32 aux input '+(c.src-32),key:'in:AUX:'+(c.src-32)};else if(c.src>=39&&c.src<=40)ph={t:'USB playback '+(c.src===39?'L':'R'),key:''};
+  
+  const lab=ph&&ph.key&&LAB[ph.key]?' · '+LAB[ph.key]:'';
+  node('c'+i,1,(isA?'Aux ':'Ch ')+j+' '+(c.name||'—'),ph?ph.t+lab:'',(ph?ph.t:'')+lab).chips=pcs(k,ph,!isA);
+  if(!on(m))continue;
+  if(m[2]==='ON')edge('c'+i,'LR',lv(m[1]),'post-fader');if(m[4]==='ON')edge('c'+i,'M',lv(m[5]),'post-fader');
+  if(!isA)for(let b=1;b<=16;b++){const s=tk(d[k+'/mix/'+p2(b)]);if(s[0]==='ON'&&lv(s[1])>TH)edge('c'+i,'b'+b,lv(s[1]),tapOf(k+'/mix',b),lv(m[1]))}
+  const dir=Object.entries({});
+ }
+ node('LR',4,'Main L/R','stereo master').chips=pcs('/main/st',null,false);node('M',4,'Main mono / centre','').chips=pcs('/main/m',null,false);
+ for(let b=1;b<=16;b++){const c=cfg(d['/bus/'+p2(b)+'/config']),m=tk(d['/bus/'+p2(b)+'/mix']);node('b'+b,2,'Bus '+b+' '+(c.name||''),'mix bus').chips=pcs('/bus/'+p2(b),null,false);
+  if(on(m)&&m[2]==='ON')N['b'+b]&&E.push({a:'b'+b,b:'LR',l:lv(m[1]),t:'post-fader'}),N.LR.e++,N['b'+b].e++;
+  for(let x=1;x<=6;x++){const s=tk(d['/bus/'+p2(b)+'/mix/'+p2(x)]);if(s[0]==='ON'&&lv(s[1])>TH)E.push({a:'b'+b,b:'x'+x,l:lv(s[1]),t:tapOf('/bus/'+p2(b)+'/mix',x),fd:lv(m[1])}),N['b'+b].e++}}
+ for(let x=1;x<=6;x++){const c=cfg(d['/mtx/'+p2(x)+'/config']);node('x'+x,5,'Matrix '+x+' '+(c.name||''),'matrix').chips=pcs('/mtx/'+p2(x),null,false);
+  for(const [src,id] of [['/main/st/mix/','LR'],['/main/m/mix/','M']]){const s=tk(d[src+p2(x)]);if(s[0]==='ON'&&lv(s[1])>TH)E.push({a:id,b:'x'+x,l:lv(s[1]),t:tapOf(src.slice(0,-1),x),fd:lv(tk(d[src.slice(0,-1)])[1])}),N[id].e++,N['x'+x].e++}}
+ const srcOf=c=>{c=+c;if(c===1||c===2)return 'LR';if(c===3)return 'M';if(c>=4&&c<=19)return 'b'+(c-3);if(c>=20&&c<=25)return 'x'+(c-19);if(c>=26&&c<=65)return 'c'+(c-25);return null};
+ const port=(id,title,sub,src,labkey)=>{const s=srcOf(src),l=LAB[labkey];node(id,6,title,(l||(s?sub:'not patched')),l||sub);if(s&&N[s])edge(s,id,null,TAPN[src&&src.tap],fdOf(s))};
+ const mainSrc=n=>{const t=tk(d['/outputs/main/'+p2(n)]),o=new String(t[0]);o.tap=t[1];return o};
+ ro.O.forEach((t,j)=>{const m=t.match(/^OUT(\d+)-\d+$/);if(m)for(let i=0;i<4;i++){const o=+m[1]+i,p=4*j+i+1;port('ox'+p,'X32 XLR out '+p,'from output '+o,mainSrc(o),'out:xlr:'+p)}});
+ {const m=(ro.A[0]||'').match(/^OUT(\d+)-\d+$/);if(m)for(let i=0;i<8;i++){const o=+m[1]+i;port('os'+(i+1),'S16 out '+(i+1),'from output '+o,mainSrc(o),'out:s16:'+(i+1))}}
+ for(let a=1;a<=6;a++)port('oa'+a,'X32 aux out '+a,'¼″ / RCA',(t=>{const o=new String(t[0]);o.tap=t[1];return o})(tk(d['/outputs/aux/'+p2(a)])),'out:aux:'+a);
+ const pc=[];for(let p=1;p<=16;p++){const s=srcOf(tk(d['/outputs/p16/'+p2(p)])[0]);if(s&&N[s]&&s[0]==='c')pc.push(s)}
+ if(pc.length){node('P16',6,'Ultranet P16 out','16-ch personal monitoring',LAB['out:p16']||'');if(LAB['out:p16'])N.P16.sub=LAB['out:p16'];[...new Set(pc)].forEach(s=>edge(s,'P16',null))}
+ FXI=[];const insH={},hosts=[];
+ for(let i=1;i<=32;i++)hosts.push(['c'+i,'/ch/'+p2(i)]);for(let i=1;i<=16;i++)hosts.push(['b'+i,'/bus/'+p2(i)]);for(let i=1;i<=6;i++)hosts.push(['x'+i,'/mtx/'+p2(i)]);hosts.push(['LR','/main/st'],['M','/main/m']);
+ hosts.forEach(([id,k])=>{const t=tk(d[k+'/insert']),m=(t[2]||'').match(/^FX(\d)([LR])/);if(t[0]==='ON'&&m&&N[id])(insH[m[1]]=insH[m[1]]||[]).push(N[id].title.trim()+' ('+m[2]+')')});
+ for(let n=1;n<=8;n++){const ty=tk(d['/fx/'+n])[0];if(!ty)continue;const src=tk(d['/fx/'+n+'/source']),nm=FXN[ty]||ty,ins=n>4||!/^MIX/.test(src[0]||'');
+  const rt=[2*n-1,2*n].map(r=>({m:tk(d['/fxrtn/'+p2(r)+'/mix']),r})),on=rt.some(o=>o.m[0]==='ON'),ih=insH[n]||[];
+  const sub=ins?'insert effect \u00b7 '+(ih.length?'on '+ih.length+' place'+(ih.length>1?'s':''):'not in use'):'send effect \u00b7 returns as FX '+n+'L/R inputs'+(on?'':' \u00b7 muted');
+  const nd=node('f'+n,3,'FX '+n+' '+nm,sub,ih.join(', '));nd.fxt=nm;nd.par=tk(d['/fx/'+n+'/par']);
+  FXI.push({n,nm,ins,src:[...new Set(src.filter(x=>/^MIX/.test(x)))].map(x=>'Bus '+(+x.slice(3))),insH:ih,on});
+  if(!ins){[...new Set(src)].forEach(x=>{const m=x.match(/^MIX(\d+)$/);if(m&&N['b'+(+m[1])])E.push({a:'b'+(+m[1]),b:'f'+n,l:null,fx:1})});
+   const sf=['L','R'];rt.forEach((o,ix)=>{const rid='r'+o.r,rn=node(rid,1,'FX '+n+sf[ix]+' return','from FX '+n+' '+nm+(on?'':' \u00b7 muted'),'');rn.chips=pcs('/fxrtn/'+p2(o.r),null,false);E.push({a:'f'+n,b:rid,l:null,fx:1,hid:1});
+    if(o.m[0]==='ON'&&o.m[2]==='ON')E.push({a:rid,b:'LR',l:lv(o.m[1]),t:'post-fader',fx:1});
+    if(o.m[0]==='ON'&&o.m[4]==='ON')E.push({a:rid,b:'M',l:lv(o.m[5]),t:'post-fader',fx:1});
+    for(let b=1;b<=16;b++){const q=tk(d['/fxrtn/'+p2(o.r)+'/mix/'+p2(b)]);if(o.m[0]==='ON'&&q[0]==='ON'&&lv(q[1])>TH)E.push({a:rid,b:'b'+b,l:lv(q[1]),fx:1})}})}}
+ for(let a=1;a<=8;a++){const m=tk(d['/dca/'+a]),c=cfg(d['/dca/'+a+'/config']),mem=[];
+  for(let i=1;i<=56;i++){const id=i<=40?'c'+i:'b'+(i-40);if(!N[id])continue;const k=i<=32?'/ch/'+p2(i):i<=40?'/auxin/'+p2(i-32):'/bus/'+p2(i-40);if(((tk(d[k+'/grp'])[0]||'').slice(1))[8-a]==='1')mem.push(id)}
+  if(mem.length){node('d'+a,0,'DCA '+a+' '+c.name,(m[0]==='ON'?'':'muted · ')+db(lv(m[1]))+' · '+mem.length+' items','');mem.forEach(x=>E.push({a:'d'+a,b:x,l:null,ctl:1}))}}
+ const lk=(key,idf)=>tk(d[key]).forEach((v,i)=>{if(v==='ON'){const x=idf(2*i+1),y=idf(2*i+2);if(N[x]&&N[y]){N[x].link={w:y,first:1};N[y].link={w:x,first:0}}}});
+ lk('/config/chlink',i=>'c'+i);lk('/config/auxlink',i=>'c'+(32+i));lk('/config/buslink',i=>'b'+i);lk('/config/mtxlink',i=>'x'+i);lk('/config/fxlink',i=>'r'+i);
+ E.forEach(e=>{if(N[e.a])N[e.a].e++;if(N[e.b])N[e.b].e++});
+ E.forEach(e=>{if(!N[e.a]||!N[e.b])e.x=1});E=E.filter(e=>!e.x);
+ $('#sc').textContent='Scene: '+D.name}
+const nm=n=>n.title+(n.sub&&n.col===3?'':'');
+function drawFlow(){
+ const fl=$('#flow');fl.querySelectorAll('.col').forEach(c=>c.remove());
+ const heads=['DCA groups','Channels · FX returns','Mix buses','Effects','Main','Matrices','Physical outputs'];
+ const cols=heads.map((h,i)=>{const c=document.createElement('div');c.className='col';c.innerHTML='<h2>'+h+'</h2>';fl.appendChild(c);return c});
+ const ids=Object.keys(N).filter(id=>!($('#hc').checked&&(N[id].e===0||/(^|· )unused$/.test(N[id].sub)))).sort((a,b)=>{const A=N[a],B=N[b];return A.col-B.col||a.localeCompare(b,undefined,{numeric:true})});
+ ids.forEach(id=>{const n=N[id],el=document.createElement('div');el.className='n'+(id[0]==='d'?' dca':'')+(id[0]==='f'||id[0]==='r'?' fx':'');el.dataset.id=id;el.title=n.tip;
+  el.innerHTML='<b></b><small></small><div></div>';const [b0,s0,c0]=el.children;b0.textContent=n.title;s0.textContent=n.sub;if($('#pr').checked&&n.chips)n.chips.forEach(c=>{const s=document.createElement('span');s.className='ch'+(c.on?' y':'');s.textContent=c.t;s.title=c.tip;c0.appendChild(s)});if(n.link){const l=document.createElement('span');l.className='lk';l.textContent='⛓ linked with '+(N[n.link.w]?N[n.link.w].title.replace(/\s*\u2014$/,'').trim():'');el.appendChild(l);el.classList.add(n.link.first?'lka':'lkb')}
+  el.onclick=ev=>{ev.stopPropagation();trace(id)};cols[n.col].appendChild(el)});
+ requestAnimationFrame(lines)}
+function lines(keep){
+ const fl=$('#flow'),svg=$('#svg'),r0=fl.getBoundingClientRect();svg.setAttribute('width',fl.scrollWidth);svg.setAttribute('height',fl.scrollHeight);
+ if(!keep)clear(true);svg.innerHTML='';const s2=$('#svg3');s2.innerHTML='';$('#svg2').innerHTML='';[s2,$('#svg2')].forEach(s=>{s.setAttribute('width',fl.scrollWidth);s.setAttribute('height',fl.scrollHeight)});const seen=new Set();
+ E.forEach((e,i)=>{if(e.hid)return;const a=fl.querySelector('.n[data-id="'+e.a+'"]'),b=fl.querySelector('.n[data-id="'+e.b+'"]');if(!a||!b||a.classList.contains('gone')||b.classList.contains('gone'))return;
+  const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),x1=A.right-r0.left,y1=A.top+A.height/2-r0.top,x2=B.left-r0.left,y2=(e.ctl?B.top+8:B.top+B.height/2)-r0.top,dx=Math.max(30,(x2-x1)/2);
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',`M${x1},${y1}C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`);p.dataset.i=i;if(e.fx)p.classList.add('fx');if(e.ctl)p.classList.add('ctl');else if(e.l!==null&&e.l<=TH)p.classList.add('off');const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=N[e.a].title+' → '+N[e.b].title+(e.l===null?' (DCA control)':' · '+db(e.l));p.appendChild(t);svg.appendChild(p);[[e.a,x1,y1,0],[e.b,x2,y2,e.ctl]].forEach(([id,x,y,ct])=>{const k=id+'@'+Math.round(x)+(ct?'c':'');if(seen.has(k))return;seen.add(k);const c=document.createElementNS('http://www.w3.org/2000/svg','circle');if(ct||id[0]==='d')c.classList.add('ctl');if(id[0]==='f'||id[0]==='r')c.classList.add('fxd');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',3.5);c.dataset.id=id;s2.appendChild(c)})})}
+function walk(id,dir){const seen=new Set([id]),q=[id];while(q.length){const c=q.shift();E.forEach(e=>{const n=dir<0?(e.b===c?e.a:null):(e.a===c?e.b:null);if(n&&!seen.has(n)){seen.add(n);q.push(n)}})}return seen}
+function trace(id){SEL=id;showDet(id);const hu=$('#hu').checked,had=!!$('#flow').querySelector('.n.gone');
+ const fl=$('#flow');const up=walk(id,-1),dn=walk(id,1),all=new Set([...up,...dn]);
+ fl.querySelectorAll('.n').forEach(n=>{n.classList.toggle('dim',!all.has(n.dataset.id));n.classList.toggle('gone',hu&&!all.has(n.dataset.id));n.classList.toggle('act',all.has(n.dataset.id));n.classList.toggle('sel',n.dataset.id===id)});
+ if(hu||had)lines(true);$('#svg2').querySelectorAll('path').forEach(p=>$('#svg').appendChild(p));$('#svg').querySelectorAll('path').forEach(p=>{const e=E[p.dataset.i],ok=(up.has(e.a)&&up.has(e.b))||(dn.has(e.a)&&dn.has(e.b));p.classList.toggle('hl',ok);p.classList.toggle('dim',!ok);if(ok)$('#svg2').appendChild(p)});$('#svg3').querySelectorAll('circle').forEach(c=>{const ok=all.has(c.dataset.id);c.classList.toggle('hl',ok);c.classList.toggle('dim',!ok)});
+ $('#svg3').querySelectorAll('text').forEach(t=>t.remove());const lb=[];$('#svg2').querySelectorAll('path').forEach(p=>{const e=E[p.dataset.i],tx=[e.l!=null?db(e.l):'',(e.t||'')+(e.fd!==undefined&&e.t==='post-fader'?' (fader '+db(e.fd)+')':'')].filter(Boolean).join(' \u00b7 ');if(tx)lb.push([p,tx])});const big=lb.length>60;if(big&&$('#sl').checked)toast('Too many links to label. Select a card nearer the start or end of the signal path.');
+ if(!big&&$('#sl').checked)lb.forEach(([p,tx])=>{const m=p.getPointAtLength(p.getTotalLength()/2),t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',m.x);t.setAttribute('y',m.y);t.setAttribute('text-anchor','middle');t.textContent=tx;$('#svg3').appendChild(t)})}
+function clear(nr){SEL=null;hideDet();const gn=$('#flow').querySelectorAll('.n.gone');gn.forEach(n=>n.classList.remove('gone'));if(gn.length&&!nr)lines(true);$('#flow').querySelectorAll('.n').forEach(n=>n.classList.remove('dim','sel','act'));$('#svg2').querySelectorAll('path').forEach(p=>$('#svg').appendChild(p));$('#svg').querySelectorAll('path').forEach(p=>p.classList.remove('hl','dim'));$('#svg3').querySelectorAll('circle').forEach(c=>c.classList.remove('hl','dim'));$('#svg3').querySelectorAll('text').forEach(t=>t.remove())}
+$('#flowwrap').onclick=clear;
+function drawOut(){
+ const pl=$('#plist');pl.innerHTML='<div class="note">Pick an output</div>';
+ const outs=Object.keys(N).filter(k=>N[k].col===6&&E.some(e=>e.b===k));
+ outs.forEach((id,i)=>{const b=document.createElement('button');b.textContent=N[id].title+(N[id].sub&&!/^from |^¼|^16-ch/.test(N[id].sub)?' — '+N[id].sub:'');b.onclick=()=>{[...pl.querySelectorAll('button')].forEach(x=>x.classList.remove('on'));b.classList.add('on');showTree(id)};pl.appendChild(b);if(i===0)b.click()})}
+function showTree(id){
+ const root=document.createElement('div');
+ const rec=(nid,depth,via)=>{const n=N[nid],w=document.createElement('div');w.className='t';
+  w.innerHTML='<div class="h"><span class="k">'+(via||'')+'</span><b></b> <span class="db"></span><br><span class="note"></span></div>';
+  const [bb,dd,nn]=[w.querySelector('b'),w.querySelector('.db'),w.querySelector('.note')];bb.textContent=n.title;nn.textContent=n.sub+(n.chips&&n.chips.some(c=>c.on)?' \u00b7 '+n.chips.filter(c=>c.on).map(c=>c.t).join(' \u00b7 '):'');
+  if(depth<6)E.filter(e=>e.b===nid).sort((a,b)=>(b.l??0)-(a.l??0)).forEach(e=>{const c=rec(e.a,depth+1,e.l===null?(e.ctl?'DCA':(e.t||'')):db(e.l)+(e.t?' \u00b7 '+e.t+(e.fd!==undefined&&e.t==='post-fader'?' (fader '+db(e.fd)+')':''):''));w.appendChild(c)});return w};
+ const t=rec(id,0,'');t.style.marginLeft=0;t.style.borderLeft='0';$('#tree').innerHTML='';
+ const h=document.createElement('p');h.className='note';h.textContent='Reading right to left: what feeds this output, with the send or fader level on each link. Faders in a saved scene may be pulled down, so levels show how things are patched, not how loud they are on the night.';
+ $('#tree').append(h,t)}
+function view(v){if(v!=='f')hideDet();$('#flowwrap').hidden=v!=='f'||!D;$('#out').style.display=v==='o'&&D?'flex':'none';$('#lab').style.display=v==='l'?'block':'none';$('#cmp').style.display=v==='c'?'block':'none';$('#fxv').style.display=v==='x'?'block':'none';
+ $('#drop').style.display=D||v==='l'?'none':'block';
+ ['f','o','l','c','x'].forEach(x=>$('#v'+x).classList.toggle('on',x===v));if(v==='f'&&D)requestAnimationFrame(lines)}
+function load(txt,fn){try{D=parse(txt);D.file=fn||'';D.txt=txt;CMP=null;build();drawFlow();drawOut();drawFx();view('f')}catch(e){alert('Could not read that file: '+e.message)}}
+function readF(f){if(f)f.text().then(t=>load(t,f.name))}
+$('#open').onclick=()=>$('#f').click();$('#f').onchange=e=>readF(e.target.files[0]);
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();readF(e.dataTransfer.files[0])});
+$('#vf').onclick=()=>view('f');$('#vo').onclick=()=>view('o');$('#vl').onclick=()=>{$('#lt').value=JSON.stringify(LAB,null,1);gut();view('l')};
+$('#la').onclick=()=>{try{LAB=normLab(JSON.parse($('#lt').value));try{localStorage.setItem('x32labels3',JSON.stringify(LAB))}catch(e){}$('#lm').textContent='Applied.';$('#ls').textContent='Labels in use: saved in this browser';if(D){build();drawFlow();drawOut()}}catch(e){$('#lm').textContent='Not valid JSON: '+e.message+(m=>m?' (line '+$('#lt').value.slice(0,+m[1]).split('\n').length+')':'')(e.message.match(/position (\d+)/))}};
+function drawFx(){const r=$('#fxv');r.innerHTML='';const h=document.createElement('p');h.className='note';h.textContent='Send effects take a bus as their input and return into the mix. Insert effects sit inside a channel, bus, matrix or the main mix.';r.appendChild(h);
+ FXI.forEach(f=>{const c=document.createElement('div');c.className='n';c.style.cssText='width:auto;max-width:680px;cursor:default;padding:8px 12px;margin-bottom:8px';const b=document.createElement('b');b.textContent='FX '+f.n+' \u00b7 '+f.nm;const t=document.createElement('div');t.className='note';
+  t.textContent=f.ins?(f.insH.length?'Insert effect on: '+f.insH.join(', '):'Insert effect, not in use in this scene'):'Send effect \u00b7 input from '+(f.src.join(' + ')||'?')+' \u00b7 '+(f.on?'return active':'return muted');c.append(b,t);r.appendChild(c)})}
+let CMP=null,SEL=null,TT=0;const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(TT);TT=setTimeout(()=>t.style.display='none',5000)};const ORD=['Output patching','Names & inputs','DCA membership','Main assignment','Sends to buses','Matrix sends','Effects','Processing & gain','Level changes'];
+const snap=t=>{const s=D,th=TH;D=parse(t);TH=-90;build();const r={nm:D.name,N,E};D=s;TH=th;return r};
+function diff(A,B){const G={},add=(g,k,s,t)=>(G[g]=G[g]||[]).push([k,s,t]);
+ const R=(M,id)=>M.N[id]?M.N[id].title.replace(/\s*\u2014$/,'').trim():id;
+ const sp=t=>{const m=t.match(/^((?:Ch|Aux|Bus|Matrix|DCA) \d+)\s*(.*)$/);return m?[m[1],m[2].replace(/^\u2014$/,'')]:[t,'']};
+ const q=s=>s?'\u201c'+s+'\u201d':'(no name)',po=id=>/^o[xsa]\d|^P16$/.test(id);
+ const W={P:'phantom power (48V)',G:'gain',LC:'low cut',Gate:'gate',Comp:'compressor',EQ:'EQ',Ins:'insert'};
+ const pv=n=>{const o={};(n.chips||[]).forEach(c=>{const k=c.t.split(' ')[0];if(k==='G'){const g=c.tip.match(/gain (\S+) dB/);o.G=(g?g[1]:'?')+' dB';o.P=/phantom/.test(c.tip)?'on':'off'}else o[k]=c.on?(k==='Ins'?c.tip.replace('Insert: ',''):'on'):'off'});return o};
+ [...new Set([...Object.keys(A.N),...Object.keys(B.N)])].forEach(id=>{const a=A.N[id],b=B.N[id];
+  if(po(id)){const ids=M=>M.E.filter(e=>e.b===id).map(e=>e.a).sort().join(),s=M=>M.E.filter(e=>e.b===id).map(e=>R(M,e.a)).join(', ')||'(nothing)',x=s(A),y=s(B);if(ids(A)!==ids(B))add('Output patching','~',(b||a).title,'source: '+x+' \u2192 '+y);return}
+  const grp=id[0]==='d'?'DCA membership':'Names & inputs';
+  if(a&&!b)add(grp,'\u2212',R(A,id),'removed');else if(b&&!a)add(grp,'+',R(B,id),'added');
+  else{if(id[0]==='f'){if(a.fxt!==b.fxt)add('Effects','~','FX '+id.slice(1),'type: '+a.fxt+' \u2192 '+b.fxt);else{const pa=a.par||[],pb=b.par||[],cg=[];pb.forEach((v,i)=>{if(v!==pa[i])cg.push('param '+(i+1)+': '+(pa[i]||'\u2014')+' \u2192 '+v)});if(cg.length)add('Effects','~',R(B,id),cg.length+' of '+pb.length+' parameters changed: '+cg.slice(0,8).join('; ')+(cg.length>8?'; \u2026':''))}if(a.sub!==b.sub)add('Effects','~',R(B,id),'mode: '+a.sub+' \u2192 '+b.sub);return}
+   const na=sp(a.title)[1],nb=sp(b.title)[1];
+   if(na!==nb)add('Names & inputs','~',sp(b.title)[0],'name: '+q(na)+' \u2192 '+q(nb));
+   if(id[0]==='c'&&a.sub!==b.sub)add('Names & inputs','~',R(B,id),'input: '+(a.sub||'(none)')+' \u2192 '+(b.sub||'(none)'));
+   if(id[0]==='d'&&a.sub!==b.sub)add('DCA membership','~',R(B,id),'state: '+a.sub+' \u2192 '+b.sub);
+   const lA=a.link&&a.link.first?a.link.w:'',lB=b.link&&b.link.first?b.link.w:'';if(lA!==lB)add('Names & inputs','~',R(B,id),'stereo link: '+(lA?'linked with '+R(A,lA):'not linked')+' → '+(lB?'linked with '+R(B,lB):'not linked'));
+   const ma=pv(a),mb=pv(b);new Set([...Object.keys(ma),...Object.keys(mb)]).forEach(k=>{if(ma[k]!==mb[k])add('Processing & gain','~',R(B,id),(W[k]||k)+': '+(ma[k]||'(n/a)')+' \u2192 '+(mb[k]||'(n/a)'))})}});
+ const em=M=>{const o={};M.E.forEach(e=>o[e.a+'>'+e.b]=e);return o},ea=em(A),eb=em(B);
+ new Set([...Object.keys(ea),...Object.keys(eb)]).forEach(k=>{const e=ea[k],g=eb[k],x=e||g;if(po(x.b)||x.hid)return;const M=g?B:A,s=R(M,x.a),t=R(M,x.b),isM=x.b==='LR'||x.b==='M';
+  let gp,on,off;
+  if(x.ctl){gp='DCA membership';on='now controls '+t;off='no longer controls '+t}
+  else if(isM){gp='Main assignment';on='now assigned to '+t+' ('+(x.b==='M'?'mono level ':'fader ')+(g?db(g.l):'')+')';off='no longer assigned to '+t}
+  else if(x.b[0]==='x'){gp='Matrix sends';on='now feeds '+t+' at '+(g?db(g.l):'');off='no longer feeds '+t}
+  else{gp='Sends to buses';on='now sends to '+t+' at '+(g?db(g.l):'');off='no longer sends to '+t}
+  if(x.fx){gp='Effects';if(x.b[0]==='f'){on='now feeds '+t;off='no longer feeds '+t}else{on='return '+on;off='return '+off}}if(e&&!g)add(gp,'\u2212',s,off);else if(g&&!e)add(gp,'+',s,on);
+  else if(e.l!==null&&db(e.l)!==db(g.l)&&(!isFinite(e.l)||!isFinite(g.l)||Math.abs(e.l-g.l)>=1))add('Level changes','~',s,(x.b==='LR'?'fader':x.b==='M'?'mono level':'level to '+t)+': '+db(e.l)+' \u2192 '+db(g.l))});
+ return G}
+function cmpRun(){const r=$('#cr'),hd=$('#ch');r.innerHTML='';
+ if(!D){hd.textContent='Load a scene first (Full flow tab), then come back here.';return}
+ if(!CMP){hd.textContent='Baseline: '+(D.file||D.name)+'. Open a second scene to see what changed.';return}
+ const A=snap(CMP.a),B=snap(CMP.b);build();const G=diff(A,B);
+ hd.textContent='Changes from “'+CMP.an+'” (scene '+A.nm+') to “'+CMP.bn+'” (scene '+B.nm+')';let n=0;
+ ORD.forEach(g=>{const L=G[g];if(!L)return;n+=L.length;const d=document.createElement('details');d.open=g!=='Level changes';const s=document.createElement('summary');s.textContent=g+' ('+L.length+')';d.appendChild(s);
+  L.forEach(([k,sj,t])=>{const x=document.createElement('div');x.className='d';const kk=document.createElement('span');kk.className='k '+(k==='+'?'p':k==='−'?'m':'');kk.textContent=k;const bb=document.createElement('b');bb.textContent=sj;x.append(kk,bb,t);d.appendChild(x)});r.appendChild(d)});
+ if(!n)r.textContent='No differences found in routing, DCAs, names, processing or levels.'}
+$('#o2').onclick=()=>$('#f2').click();$('#sw').onclick=()=>{if(CMP){CMP={a:CMP.b,an:CMP.bn,b:CMP.a,bn:CMP.an};cmpRun()}};
+$('#f2').onchange=e=>{const f=e.target.files[0];if(f&&D)f.text().then(t=>{CMP={a:D.txt,an:D.file||D.name,b:t,bn:f.name};cmpRun()});e.target.value=''};
+$('#vc').onclick=()=>{view('c');cmpRun()};$('#vx').onclick=()=>view('x');$('#sl').onchange=()=>{if(SEL)trace(SEL)};$('#hu').onchange=()=>{if(SEL)trace(SEL)};
+$('#th').oninput=e=>{TH=+e.target.value;$('#thv').textContent=TH+' dB';if(D){build();drawFlow();drawOut()}};$('#pr').onchange=()=>{if(D)drawFlow()};
+const gut=()=>{$('#gut').textContent=Array.from({length:$('#lt').value.split('\n').length},(_,i)=>i+1).join('\n')};$('#lt').oninput=gut;$('#lt').onscroll=()=>{$('#gut').scrollTop=$('#lt').scrollTop};
+
+const R2=id=>N[id]?N[id].title.replace(/\s*\u2014$/,'').trim():id;
+function hideDet(){$('#det').style.display='none';document.body.classList.remove('hasdet')}
+function showDet(id){const n=N[id],d2=$('#det');if(!n){hideDet();return}d2.innerHTML='';
+ const x=document.createElement('button');x.textContent='\u00d7';x.style.cssText='float:right';x.onclick=()=>clear();d2.appendChild(x);
+ const ln=(t,b)=>{const p=document.createElement('div');p.className=b?'':'note';if(b){const e=document.createElement('b');e.textContent=t;p.appendChild(e)}else p.textContent=t;d2.appendChild(p)};
+ ln(R2(id),1);if(n.sub)ln(n.sub);if(n.tip&&n.tip!==n.sub&&!n.sub.includes(n.tip))ln(n.tip);
+ if(n.link)ln('\u26d3 Stereo-linked with '+R2(n.link.w)+': faders, EQ, dynamics and sends move together.');
+ (n.chips||[]).forEach(c=>{if(c.on)ln(c.t+' \u2014 '+c.tip)});
+ const lst=(L,k)=>{const a=L.slice(0,6).map(e=>R2(e[k])+(e.l!=null?' ('+db(e.l)+')':'')).join(', ');return a+(L.length>6?' +'+(L.length-6)+' more':'')};
+ const up=E.filter(e=>e.b===id&&!e.hid),dn=E.filter(e=>e.a===id&&!e.hid);
+ if(up.length)ln('Fed by: '+lst(up,'a'));if(dn.length)ln('Feeds: '+lst(dn,'b'));
+ d2.style.display='block';document.body.classList.add('hasdet')}
+const qi=$('#q'),qr=$('#qr');
+function pick(id){qr.style.display='none';qi.value='';view('f');setTimeout(()=>{trace(id);const el=$('#flow').querySelector('.n[data-id="'+id+'"]');if(el)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})},80)}
+function qsearch(){const w=qi.value.toLowerCase().split(/\s+/).filter(Boolean);qr.innerHTML='';if(!w.length||!D){qr.style.display='none';return}
+ const hits=Object.values(N).filter(n=>{const h=(n.title+' '+n.sub+' '+n.tip).toLowerCase();return w.every(t=>h.includes(t))}).sort((a,b)=>(b.title.toLowerCase().includes(w[0])?1:0)-(a.title.toLowerCase().includes(w[0])?1:0)).slice(0,12);
+ if(!hits.length){const d3=document.createElement('div');d3.className='note';d3.style.padding='8px 12px';d3.textContent='No matches';qr.appendChild(d3)}
+ hits.forEach(n=>{const b=document.createElement('button'),t=document.createElement('b'),sm=document.createElement('small');t.textContent=R2(n.id);sm.textContent=n.sub;b.append(t,sm);b.onclick=()=>pick(n.id);qr.appendChild(b)});qr.style.display='block'}
+qi.oninput=qsearch;qi.onfocus=qsearch;qi.onkeydown=e=>{if(e.key==='Enter'){const b=qr.querySelector('button');if(b)b.click()}};
+$('#bs').onclick=e=>{e.stopPropagation();const p=$('#ps');p.style.top=(e.currentTarget.getBoundingClientRect().bottom+4)+'px';p.style.display=p.style.display==='block'?'none':'block'};
+document.addEventListener('click',e=>{if(!e.target.closest('.pop'))$('#ps').style.display='none';if(!e.target.closest('#sw2'))qr.style.display='none'});
+$('#bh').onclick=()=>$('#help').style.display='flex';$('#help').onclick=e=>{if(e.target.id==='help'||e.target.id==='hx')$('#help').style.display='none'};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();qi.focus()}if(e.key==='Escape'){$('#help').style.display='none';qr.style.display='none';$('#ps').style.display='none'}});
+function saveS(){try{localStorage.setItem('x32settings',JSON.stringify({th:+$('#th').value,pr:$('#pr').checked,sl:$('#sl').checked,hu:$('#hu').checked,hc:$('#hc').checked}))}catch(e){}}
+['th','pr','sl','hu','hc'].forEach(k=>{$('#'+k).addEventListener('change',saveS);$('#'+k).addEventListener('input',saveS)});
+$('#hc').addEventListener('change',()=>{if(D){drawFlow();clear(true)}});
+try{const o=JSON.parse(localStorage.getItem('x32settings')||'{}');if(o.th!=null){$('#th').value=o.th;TH=+o.th;$('#thv').textContent=o.th+' dB'}['pr','sl','hu','hc'].forEach(k=>{if(k in o)$('#'+k).checked=o[k]})}catch(e){}
+
+let SRV=null,LSRC='built-in';
+const getScene=n=>fetch('scenes/'+encodeURIComponent(n),{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()});
+$('#scn').onchange=async e=>{const n=e.target.value;if(!n)return;try{load(await getScene(n),n)}catch(x){toast('Could not load '+n)}};
+$('#sel2').onchange=async e=>{const n=e.target.value;e.target.value='';if(!n)return;if(!D){toast('Load a scene first');return}try{const t=await getScene(n);CMP={a:D.txt,an:D.file||D.name,b:t,bn:n};cmpRun()}catch(x){toast('Could not load '+n)}};
+async function initLib(){let names=[];
+ try{const r=await fetch('scenes/',{cache:'no-cache',headers:{Accept:'application/json'}});if(r.ok){const t=await r.text();try{const j=JSON.parse(t);if(Array.isArray(j))names=j.filter(x=>typeof x==='string'||!x.type||x.type==='file').map(x=>typeof x==='string'?x:x.name)}catch(e){const doc=new DOMParser().parseFromString(t,'text/html');names=[...doc.querySelectorAll('a[href]')].map(a=>decodeURIComponent((a.getAttribute('href')||'').split('/').pop()))}}}catch(e){}
+ if(!names.some(n=>/\.scn$/i.test(n)))try{const r=await fetch('scenes/scenes.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j))names=j.map(x=>typeof x==='string'?x:x.name)}}catch(e){}
+ names=[...new Set(names.filter(n=>/\.scn$/i.test(n)))].sort().reverse();const ok=names.length>0;
+ ['scn','sel2'].forEach(id=>{const sl=$('#'+id);sl.innerHTML='';const o=document.createElement('option');o.value='';o.textContent=ok?(id==='scn'?'Choose a scene\u2026':'Compare with\u2026'):'Scene library not available';sl.appendChild(o);names.forEach(n=>{const q=document.createElement('option');q.value=n;q.textContent=n.replace(/\.scn$/i,'');sl.appendChild(q)});sl.disabled=!ok;sl.title=ok?'Scenes stored on this server':'No scenes folder found. This is normal when the page is opened on its own; use Open .scn instead.'});
+ if(ok&&!D){$('#scn').value=names[0];$('#scn').onchange({target:$('#scn')})}}
+async function initLabels(){try{const r=await fetch('labels.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&typeof j==='object'&&!Array.isArray(j))SRV=j}}catch(e){}
+ let sv=null;try{sv=localStorage.getItem('x32labels3')}catch(e){}
+ if(sv)LSRC='saved in this browser';else if(SRV){LAB=normLab(SRV);LSRC='shared labels.json'}
+ $('#ls').textContent='Labels in use: '+LSRC;if(D){build();drawFlow();drawOut();drawFx()}}
+$('#lr').onclick=()=>{try{localStorage.removeItem('x32labels3')}catch(e){}LAB=normLab(SRV||LAB0);LSRC=SRV?'shared labels.json':'built-in';$('#ls').textContent='Labels in use: '+LSRC;$('#lt').value=JSON.stringify(LAB,null,1);gut();if(D){build();drawFlow();drawOut();drawFx()}};
+initLabels();initLib();
+window.addEventListener('resize',()=>{if(D&&!$('#flowwrap').hidden)lines()});
+</script></body></html>
