@@ -1,9 +1,9 @@
-# X32 Signal Flow Viewer
+# X32 Config Viewer
 
 A single-page tool that opens a Behringer X32 scene file (`.scn`) and draws the desk's routing as an
 interactive diagram: inputs, channels, buses, effects, main, matrices, physical outputs. Built for
 volunteers at a church (Eden Baptist, Cambridge) to understand how the system hangs together.
-Live at https://x32configviewer.com/ . Owner is a teacher and part-time live sound engineer, not a
+Live at https://x32configviewer.com/ . Repository: https://github.com/GarethFunk/x32configviewer . Issues are logged on GitHub. Owner is a teacher and part-time live sound engineer, not a
 professional developer: keep explanations plain and changes small and reviewable. UK English in UI text.
 
 ## Repository layout
