@@ -37,7 +37,7 @@ path{fill:none;stroke:var(--ln);stroke-width:1;opacity:.35;pointer-events:stroke
 <nav><button id="vf" class="on">Full flow</button><button id="vo">By output</button><button id="vx">Effects</button><button id="vc">Compare</button><button id="vl">Labels</button></nav>
 <div id="sw2"><input id="q" type="search" placeholder="Search cards (press /)" autocomplete="off"><div id="qr"></div></div>
 <span style="flex:1"></span>
-<input type="file" id="f" accept=".scn" hidden><select id="scn" disabled title="Scene library not available"><option value="">Scene library not available</option></select><button id="open">Open .scn</button>
+<input type="file" id="f" accept=".scn" hidden><select id="scn" disabled title="Checking for scenes"><option value="">Scenes: checking</option></select><button id="open">Open .scn</button>
 <div class="pop"><button id="bs">Settings ▾</button><div class="panel" id="ps">
 <label>Hide links quieter than <b id="thv">-60 dB</b><br><input type="range" id="th" min="-80" max="-10" value="-60" step="5" style="width:100%"></label>
 <label><input type="checkbox" id="pr" checked> Show processing chips (gain, LC, gate, comp, EQ)</label>
@@ -279,7 +279,7 @@ async function initLib(){let names=[];
  try{const r=await fetch('scenes/',{cache:'no-cache',headers:{Accept:'application/json'}});if(r.ok){const t=await r.text();try{const j=JSON.parse(t);if(Array.isArray(j))names=j.filter(x=>typeof x==='string'||!x.type||x.type==='file').map(x=>typeof x==='string'?x:x.name)}catch(e){const doc=new DOMParser().parseFromString(t,'text/html');names=[...doc.querySelectorAll('a[href]')].map(a=>decodeURIComponent((a.getAttribute('href')||'').split('/').pop()))}}}catch(e){}
  if(!names.some(n=>/\.scn$/i.test(n)))try{const r=await fetch('scenes/scenes.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(Array.isArray(j))names=j.map(x=>typeof x==='string'?x:x.name)}}catch(e){}
  names=[...new Set(names.filter(n=>/\.scn$/i.test(n)))].sort().reverse();const ok=names.length>0;
- ['scn','sel2'].forEach(id=>{const sl=$('#'+id);sl.innerHTML='';const o=document.createElement('option');o.value='';o.textContent=ok?(id==='scn'?'Choose a scene\u2026':'Compare with\u2026'):'Scene library not available';sl.appendChild(o);names.forEach(n=>{const q=document.createElement('option');q.value=n;q.textContent=n.replace(/\.scn$/i,'');sl.appendChild(q)});sl.disabled=!ok;sl.title=ok?'Scenes stored on this server':'No scenes folder found. This is normal when the page is opened on its own; use Open .scn instead.'});
+ ['scn','sel2'].forEach(id=>{const sl=$('#'+id);sl.innerHTML='';const o=document.createElement('option');o.value='';o.textContent=ok?(id==='scn'?'Choose a scene\u2026':'Compare with\u2026'):(location.protocol==='file:'?'Scenes: unavailable (local file)':'Scenes: none found');sl.appendChild(o);names.forEach(n=>{const q=document.createElement('option');q.value=n;q.textContent=n.replace(/\.scn$/i,'');sl.appendChild(q)});sl.disabled=!ok;sl.title=ok?'Scenes stored on this server':(location.protocol==='file:'?'This page was opened as a local file, and browsers stop local files reading other files. Serve it from a web server (for example python3 serve.py), or use Open .scn.':'No scenes found at scenes/ or scenes/scenes.json next to this page. Check those two addresses in your browser, or use Open .scn.')});
  if(ok&&!D){$('#scn').value=names[0];$('#scn').onchange({target:$('#scn')})}}
 async function initLabels(){try{const r=await fetch('labels.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&typeof j==='object'&&!Array.isArray(j))SRV=j}}catch(e){}
  let sv=null;try{sv=localStorage.getItem('x32labels3')}catch(e){}
@@ -287,5 +287,5 @@ async function initLabels(){try{const r=await fetch('labels.json',{cache:'no-cac
  $('#ls').textContent='Labels in use: '+LSRC;if(D){build();drawFlow();drawOut();drawFx()}}
 $('#lr').onclick=()=>{try{localStorage.removeItem('x32labels3')}catch(e){}LAB=normLab(SRV||LAB0);LSRC=SRV?'shared labels.json':'built-in';$('#ls').textContent='Labels in use: '+LSRC;$('#lt').value=JSON.stringify(LAB,null,1);gut();if(D){build();drawFlow();drawOut();drawFx()}};
 initLabels();initLib();
-window.addEventListener('resize',()=>{if(D&&!$('#flowwrap').hidden)lines()});
+(()=>{let LW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===LW)return;LW=innerWidth;if(!D||$('#flowwrap').hidden)return;const s=SEL;lines(!!s);if(s)trace(s)})})();
 </script></body></html>
