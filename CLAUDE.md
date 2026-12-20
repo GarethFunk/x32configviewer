@@ -21,6 +21,13 @@ serve.py          local test server that refuses folder listings, like GitHub Pa
 Hosting is GitHub Pages (static). There is no server code and nothing is uploaded anywhere.
 "Upload" in this project only ever means opening a file in the browser.
 
+## Versioning
+
+Semantic versions (major.minor.patch). The version lives in one place: `const VERSION` in the script,
+which fills the About popup. When releasing: change `VERSION`, add an entry to `CHANGELOG.md`, commit, then
+tag `vX.Y.Z` and make a GitHub release with the same number. Bug reports ask for the version, so keep the
+three in step. Issue templates are in `.github/ISSUE_TEMPLATE/`.
+
 ## Hard constraints
 
 - **One file, no dependencies.** No build step, no frameworks, no CDN links. `index.html` must keep

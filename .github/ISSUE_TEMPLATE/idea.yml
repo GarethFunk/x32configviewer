@@ -1,0 +1,16 @@
+name: Idea or suggestion
+description: Something you would like the viewer to do
+labels: ["enhancement"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version you are using
+      description: Shown in About, in the top bar of the page.
+      placeholder: "1.0.0"
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what problem would it solve?
+    validations:
+      required: true

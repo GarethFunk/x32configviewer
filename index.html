@@ -76,7 +76,7 @@ path{fill:none;stroke:var(--ln);stroke-width:1;opacity:.35;pointer-events:stroke
 <h3>Found a problem, or have an idea?</h3>
 <p>Please log it on GitHub: <a href="https://github.com/GarethFunk/x32configviewer/issues" target="_blank" rel="noopener">github.com/GarethFunk/x32configviewer/issues</a>. Say what you did, what you expected and what happened. A scene file helps a lot, but issues there are public and a scene contains your channel names, so check it first.</p>
 <p>Source code and updates: <a href="https://github.com/GarethFunk/x32configviewer" target="_blank" rel="noopener">github.com/GarethFunk/x32configviewer</a></p>
-<p class="note">Version 1.0 · Made by Gareth Funk &amp; Claude (Anthropic). Not affiliated with Behringer or Music Tribe.</p></div></div>
+<p class="note"><span id="ver"></span> · Made by Gareth Funk &amp; Claude (Anthropic). Not affiliated with Behringer or Music Tribe.</p></div></div>
 <div id="det"></div>
 
 <noscript><p style="padding:20px">X32 Config Viewer needs JavaScript to run.</p></noscript>
@@ -300,6 +300,6 @@ async function initLabels(){try{const r=await fetch('labels.json',{cache:'no-cac
  if(sv)LSRC='saved in this browser';else if(SRV){LAB=normLab(SRV);LSRC='shared labels.json'}
  $('#ls').textContent='Labels in use: '+LSRC;if(D){build();drawFlow();drawOut();drawFx()}}
 $('#lr').onclick=()=>{try{localStorage.removeItem('x32labels3')}catch(e){}LAB=normLab(SRV||LAB0);LSRC=SRV?'shared labels.json':'built-in';$('#ls').textContent='Labels in use: '+LSRC;$('#lt').value=JSON.stringify(LAB,null,1);gut();if(D){build();drawFlow();drawOut();drawFx()}};
-initLabels();initLib();
+const VERSION='1.0.0';$('#ver').textContent='Version '+VERSION;initLabels();initLib();
 (()=>{let LW=innerWidth;window.addEventListener('resize',()=>{if(innerWidth===LW)return;LW=innerWidth;if(!D||$('#flowwrap').hidden)return;const s=SEL;lines(!!s);if(s)trace(s)})})();
 </script></body></html>
